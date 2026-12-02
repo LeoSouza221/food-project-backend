@@ -102,6 +102,25 @@ describe('removeCartItemRepository', () => {
     await expect(removeCartItemRepository('u', 'p')).resolves.toBeUndefined();
   });
 
+  it('touches the cart updated_at after removing the item', async () => {
+    mockQuery.mockResolvedValueOnce(result([], 1));
+    mockQuery.mockResolvedValueOnce(result([], 1));
+
+    await removeCartItemRepository('u', 'p');
+
+    expect(mockQuery).toHaveBeenCalledTimes(2);
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('DELETE FROM cart_items'),
+      ['u', 'p'],
+    );
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      2,
+      expect.stringMatching(/UPDATE carts\s+SET updated_at = NOW\(\)\s+WHERE user_id = \$1/),
+      ['u'],
+    );
+  });
+
   it('throws CartItemNotFoundError when nothing was removed', async () => {
     mockQuery.mockResolvedValueOnce(result([], 0));
 
@@ -115,5 +134,24 @@ describe('clearCartRepository', () => {
 
     await expect(clearCartRepository('u')).resolves.toBeUndefined();
     expect(mockQuery).toHaveBeenCalledWith(expect.any(String), ['u']);
+  });
+
+  it('touches the cart updated_at after clearing the items', async () => {
+    mockQuery.mockResolvedValueOnce(result([], 2));
+    mockQuery.mockResolvedValueOnce(result([], 1));
+
+    await clearCartRepository('u');
+
+    expect(mockQuery).toHaveBeenCalledTimes(2);
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      1,
+      expect.stringContaining('DELETE FROM cart_items'),
+      ['u'],
+    );
+    expect(mockQuery).toHaveBeenNthCalledWith(
+      2,
+      expect.stringMatching(/UPDATE carts\s+SET updated_at = NOW\(\)\s+WHERE user_id = \$1/),
+      ['u'],
+    );
   });
 });

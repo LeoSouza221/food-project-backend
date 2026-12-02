@@ -4,7 +4,9 @@ import {
   getProductsRepository,
   getProductByIdRepository,
   updateProductRepository,
+  deleteProductRepository,
 } from './products.repository.js';
+import { ProductInCartError } from '../errors/product.errors.js';
 import crypto from 'node:crypto';
 import { pool } from '../database/pool.js';
 import type { ProductRow } from '../types/product.js';
@@ -200,5 +202,19 @@ describe('updateProductRepository', () => {
     await expect(updateProductRepository('1', { category: 999 })).rejects.toThrow(
       'Category not found.',
     );
+  });
+});
+
+describe('deleteProductRepository', () => {
+  it('throws ProductInCartError on a foreign key violation', async () => {
+    mockQuery.mockRejectedValueOnce(Object.assign(new Error('fk'), { code: '23503' }));
+
+    await expect(deleteProductRepository('id')).rejects.toThrow(ProductInCartError);
+  });
+
+  it('rethrows unexpected errors', async () => {
+    mockQuery.mockRejectedValueOnce(new Error('boom'));
+
+    await expect(deleteProductRepository('id')).rejects.toThrow('boom');
   });
 });

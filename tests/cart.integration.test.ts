@@ -125,6 +125,15 @@ describe('Cart API integration', () => {
     const response = await request('GET', '/cart', otherToken);
 
     expect((await response.json()).cart.items).toEqual([]);
+
+    await request('POST', '/cart/items', otherToken, { productId, quantity: 4 });
+    await request('PATCH', `/cart/items/${productId}`, otherToken, { quantity: 7 });
+
+    const mine = (await (await request('GET', '/cart', token)).json()).cart;
+    const theirs = (await (await request('GET', '/cart', otherToken)).json()).cart;
+    expect(mine.items[0].quantity).toBe(3);
+    expect(theirs.items[0].quantity).toBe(7);
+    expect(theirs.total).toBe(70.7);
   });
 
   it('rejects quantities above the limit when accumulating', async () => {
@@ -196,7 +205,6 @@ describe('Cart API integration', () => {
       404,
     );
     expect((await request('DELETE', `/cart/items/${missing}`, token)).status).toBe(404);
-    expect((await request('DELETE', `/cart/items/${productId}`, otherToken)).status).toBe(404);
   });
 
   it('responds 405 with Allow for unsupported methods', async () => {
@@ -206,6 +214,16 @@ describe('Cart API integration', () => {
     expect(response.headers.get('allow')).toBe('GET, DELETE');
   });
 
+  it('responds 409 when deleting a product that is in a cart', async () => {
+    const adminToken = `Bearer ${await generateJWT('cart-test-admin', 'admin')}`;
+    const response = await request('DELETE', `/products/${productId}`, adminToken);
+
+    expect(response.status).toBe(409);
+    const stillThere = await pool.query('SELECT 1 FROM products WHERE id = $1', [productId]);
+    expect(stillThere.rowCount).toBe(1);
+    expect((await (await request('GET', '/cart', token)).json()).cart.items).toHaveLength(1);
+  });
+
   it('removes a product', async () => {
     const response = await request('DELETE', `/cart/items/${productId}`, token);
 
@@ -213,12 +231,16 @@ describe('Cart API integration', () => {
     expect((await response.json()).cart).toEqual({ items: [], total: 0 });
   });
 
-  it('clears the cart', async () => {
+  it('clears only the items of the requesting user', async () => {
     await request('POST', '/cart/items', token, { productId, quantity: 1 });
 
     const response = await request('DELETE', '/cart', token);
 
     expect(response.status).toBe(200);
     expect((await response.json()).cart).toEqual({ items: [], total: 0 });
+
+    const theirs = (await (await request('GET', '/cart', otherToken)).json()).cart;
+    expect(theirs.items).toHaveLength(1);
+    expect(theirs.items[0].quantity).toBe(7);
   });
 });

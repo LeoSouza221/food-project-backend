@@ -6,7 +6,9 @@ import {
   listProductByIdController,
   listProductsController,
   updateProductController,
+  deleteProductController,
 } from './products.controller.js';
+import { ProductInCartError } from '../errors/product.errors.js';
 import { createProduct, updateProduct } from '../services/product.service.js';
 import * as productService from '../services/product.service.js';
 
@@ -16,6 +18,7 @@ vi.mock('../services/product.service.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../services/product.service.js')>();
   return {
     ...actual,
+    deleteProduct: vi.fn(),
     createProduct: vi.fn().mockResolvedValue({
       name: 'Hambúrguer',
       price: 25.9,
@@ -487,5 +490,27 @@ describe('updateProductController', () => {
 
     expect(res.writeHead).toHaveBeenCalledWith(500, { 'Content-Type': 'application/json' });
     expect(res.end).toHaveBeenCalledWith(JSON.stringify({ error: 'Internal Server Error' }));
+  });
+});
+
+describe('deleteProductController', () => {
+  const createResponse = () => ({ writeHead: vi.fn(), end: vi.fn() }) as unknown as ServerResponse;
+
+  it('should return 409 when the product is in a cart', async () => {
+    vi.mocked(productService.deleteProduct).mockRejectedValueOnce(new ProductInCartError());
+    const res = createResponse();
+
+    await deleteProductController(res, productId);
+
+    expect(res.writeHead).toHaveBeenCalledWith(409, { 'Content-Type': 'application/json' });
+  });
+
+  it('should return 200 when the product is deleted', async () => {
+    vi.mocked(productService.deleteProduct).mockResolvedValueOnce();
+    const res = createResponse();
+
+    await deleteProductController(res, productId);
+
+    expect(res.writeHead).toHaveBeenCalledWith(200, { 'Content-Type': 'application/json' });
   });
 });

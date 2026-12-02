@@ -1,5 +1,6 @@
 import type { CreateProductInput, Product, ProductRow } from '../types/product.js';
 import { CategoryNotFoundError } from '../errors/category.errors.js';
+import { ProductInCartError } from '../errors/product.errors.js';
 import { pool } from '../database/pool.js';
 
 const isForeignKeyViolation = (error: unknown): boolean =>
@@ -108,7 +109,16 @@ export const updateProductRepository = async (
 
 export const deleteProductRepository = async (id: string): Promise<void> => {
   const query = 'DELETE FROM products WHERE id = $1';
-  const result = await pool.query(query, [id]);
+  let result;
+  try {
+    result = await pool.query(query, [id]);
+  } catch (error) {
+    if (isForeignKeyViolation(error)) {
+      throw new ProductInCartError({ cause: error });
+    }
+
+    throw error;
+  }
 
   if (result.rowCount === 0) {
     throw new Error('Product not found.');

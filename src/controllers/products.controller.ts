@@ -7,6 +7,7 @@ import {
   updateProduct,
   deleteProduct,
 } from '../services/product.service.js';
+import { ProductInCartError } from '../errors/product.errors.js';
 import { InvalidJsonBodyError, readJsonBody, sendJson } from '../http/json.js';
 
 const isValidProductId = (id: string) =>
@@ -126,6 +127,10 @@ export const deleteProductController = async (res: ServerResponse, productId: st
     await deleteProduct(productId);
     return sendJson(res, 200, { message: 'Product deleted' });
   } catch (error) {
+    if (error instanceof ProductInCartError) {
+      return sendJson(res, 409, { error: 'Product is in one or more carts' });
+    }
+
     if (error instanceof Error && error.message === 'Product not found.') {
       return sendJson(res, 404, { error: 'Product not found' });
     }
