@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { cartRoutes } from './cart.routes.js';
 import { categoriesRoutes } from './categories.routes.js';
 import { productsRoutes } from './products.routes.js';
 import { usersRoutes } from './users.routes.js';
@@ -48,6 +49,10 @@ export const routes = (req: IncomingMessage, res: ServerResponse) => {
 
   if (segments[0] === 'categories') {
     return categoriesRoutes(req, res, segments);
+  }
+
+  if (segments[0] === 'cart') {
+    return cartRoutes(req, res, segments);
   }
 
   if (segments[0] === 'users') {
