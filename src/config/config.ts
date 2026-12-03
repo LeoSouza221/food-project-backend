@@ -4,6 +4,22 @@ dotenv.config({
   path: process.env.NODE_ENV === 'test' ? '.env.test' : '.env',
 });
 
+const getValidDeliveryFee = () => {
+  const value = process.env.DELIVERY_FEE;
+
+  if (typeof value !== 'string' || !/^\d+(\.\d{1,2})?$/.test(value)) {
+    throw new Error('Invalid DELIVERY_FEE');
+  }
+
+  const fee = Number(value);
+
+  if (!Number.isFinite(fee) || fee < 0) {
+    throw new Error('Invalid DELIVERY_FEE');
+  }
+
+  return fee;
+};
+
 const getValidDummyPasswordHash = () => {
   const hash = process.env.DUMMY_PASSWORD_HASH;
   if (typeof hash === 'string' && hash.trim().length > 0) {
@@ -89,4 +105,7 @@ export const config = {
     password: getValidDbPassword(),
   },
   jwtSecret: getValidJwtSecret(),
+  deliveryFee: {
+    fee: getValidDeliveryFee(),
+  },
 };

@@ -94,6 +94,10 @@ export const removeCartItemRepository = async (
   `;
   const result = await pool.query(query, [userId, productId]);
 
+  if (result.rowCount === 0) {
+    throw new CartItemNotFoundError();
+  }
+
   const queryUpdateCart = `
     UPDATE carts
     SET updated_at = NOW()
@@ -101,10 +105,6 @@ export const removeCartItemRepository = async (
   `;
 
   await pool.query(queryUpdateCart, [userId]);
-
-  if (result.rowCount === 0) {
-    throw new CartItemNotFoundError();
-  }
 };
 
 export const clearCartRepository = async (userId: string): Promise<void> => {
