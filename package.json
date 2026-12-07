@@ -5,7 +5,9 @@
   "main": "src/server.ts",
   "scripts": {
     "dev": "tsx src/server.ts",
-    "db:migrate": "tsx src/database/migrate.ts",
+    "db:migrate": "npm run db:migrate:main && npm run db:migrate:test",
+    "db:migrate:main": "cross-env NODE_ENV=development tsx src/database/migrate.ts",
+    "db:migrate:test": "cross-env NODE_ENV=test tsx src/database/migrate.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",

@@ -131,7 +131,7 @@ O código segue as camadas routes → controllers → services → repositories.
 
 ## Migrações
 
-As migrações SQL ficam em `src/database/migrations/` e são aplicadas em ordem pelo comando `npm run db:migrate`. A tabela `schema_migrations` registra os arquivos já executados. Cada migração roda em uma transação e um advisory lock impede execução concorrente.
+As migrações SQL ficam em `src/database/migrations/` e são aplicadas em ordem pelo comando `npm run db:migrate`, primeiro no banco principal configurado em `.env` e depois no banco de teste configurado em `.env.test`. Também é possível executar apenas um ambiente com `npm run db:migrate:main` ou `npm run db:migrate:test`. A tabela `schema_migrations` registra os arquivos já executados em cada banco. Cada migração roda em uma transação e um advisory lock impede execução concorrente.
 
 Não altere um arquivo de migração já aplicado: crie uma nova migração numerada para mudanças posteriores.
 
